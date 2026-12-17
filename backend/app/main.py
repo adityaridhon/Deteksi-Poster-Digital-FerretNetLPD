@@ -39,7 +39,9 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "model_loaded": getattr(app.state, "model", None) is not None}
+    model = getattr(app.state, "model", None)
+    device = str(next(model.parameters()).device) if model is not None else None
+    return {"status": "ok", "model_loaded": model is not None, "device": device}
 
 
 @app.post("/api/predict")

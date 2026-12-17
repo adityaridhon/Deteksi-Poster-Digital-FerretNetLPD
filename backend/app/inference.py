@@ -108,7 +108,8 @@ def _build_gradcam(image: Image.Image, cam: np.ndarray, alpha: float = 0.45, max
 def predict(model: torch.nn.Module, image: Image.Image) -> dict:
     """Run an image/crop through the model and return the API payload fields."""
     started = time.perf_counter()
-    tensor = _to_tensor(image)
+    device = next(model.parameters()).device
+    tensor = _to_tensor(image).to(device)
     target_layer = model.feature[-1]
 
     model.zero_grad(set_to_none=True)

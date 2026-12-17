@@ -139,10 +139,15 @@ def _extract_state_dict(checkpoint: object) -> dict:
     return {k.removeprefix("module."): v for k, v in state.items()}
 
 
-def load_model(weights_path: str, device: torch.device | str = "cpu") -> FerretNet:
+def get_default_device() -> torch.device:
+    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def load_model(weights_path: str, device: torch.device | str | None = None) -> FerretNet:
     """Build FerretNet and load a checkpoint (wrapped or raw, optionally module.-prefixed)."""
+    target_device = get_default_device() if device is None else torch.device(device)
     model = FerretNet()
-    checkpoint = torch.load(weights_path, map_location=device, weights_only=False)
+    checkpoint = torch.load(weights_path, map_location="cpu", weights_only=False)
     state = _extract_state_dict(checkpoint)
     try:
         model.load_state_dict(state, strict=True)
@@ -151,7 +156,7 @@ def load_model(weights_path: str, device: torch.device | str = "cpu") -> FerretN
         missing, unexpected = model.load_state_dict(state, strict=False)
         print(f"[model] strict load failed ({exc}); loaded non-strict. "
               f"missing={len(missing)} unexpected={len(unexpected)}")
-    model.to(device)
+    model.to(target_device)
     model.eval()
     model.requires_grad_(False)
     return model
